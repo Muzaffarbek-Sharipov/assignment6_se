@@ -1,4 +1,5 @@
 import { formatAge, hoursSince } from "./format.js";
+import { isOverdue } from "./overdue.js";
 import {
   DEFAULT_STATUS_LABEL,
   HIGH_PRIORITY_AGE_HOURS,
@@ -8,58 +9,59 @@ import {
   STATUS_LABELS,
   STATUS_RANK,
 } from "./policy.js";
-import { isOverdueFor } from "./week.js";
 
-function statusLabel(st) {
-  return Object.hasOwn(STATUS_LABELS, st) ? STATUS_LABELS[st] : DEFAULT_STATUS_LABEL;
+function statusLabel(status) {
+  return Object.hasOwn(STATUS_LABELS, status)
+    ? STATUS_LABELS[status]
+    : DEFAULT_STATUS_LABEL;
 }
 
 function countRequests(requests, nowText) {
-  const byStatus = Object.fromEntries(Object.keys(STATUS_LABELS).map((st) => [st, 0]));
-  let n = 0;
-  let overdue = 0;
-
-  for (const item of requests) {
-    n += 1;
-    if (Object.hasOwn(byStatus, item.status)) {
-      byStatus[item.status] += 1;
-    }
-    if (isOverdueFor(item.createdAt, nowText, item.status)) {
-      overdue += 1;
+  const byStatus = Object.fromEntries(
+    Object.keys(STATUS_LABELS).map((status) => [status, 0]),
+  );
+  for (const request of requests) {
+    if (Object.hasOwn(byStatus, request.status)) {
+      byStatus[request.status] += 1;
     }
   }
 
-  return { total: n, byStatus, overdue };
+  const overdue = requests.filter((request) => isOverdue(request, nowText));
+  return { total: requests.length, byStatus, overdue: overdue.length };
 }
 
-function priorityFor(item, age) {
-  let x;
-  if (item.impact === "high") {
-    x = PRIORITY.HIGH;
-  } else if (age >= HIGH_PRIORITY_AGE_HOURS) {
-    x = PRIORITY.HIGH;
-  } else if (item.impact === "medium" || age >= MEDIUM_PRIORITY_AGE_HOURS) {
-    x = PRIORITY.MEDIUM;
-  } else {
-    x = PRIORITY.LOW;
-  }
-  return x;
+function isHighPriority(request, ageHours) {
+  return request.impact === "high" || ageHours >= HIGH_PRIORITY_AGE_HOURS;
 }
 
-function toReportRow(item, nowText) {
-  const age = hoursSince(item.createdAt, nowText);
-  if (Number.isNaN(age)) {
-    throw new Error(`Invalid date in request ${item.id}`);
+function isMediumPriority(request, ageHours) {
+  return request.impact === "medium" || ageHours >= MEDIUM_PRIORITY_AGE_HOURS;
+}
+
+function priorityFor(request, ageHours) {
+  if (isHighPriority(request, ageHours)) {
+    return PRIORITY.HIGH;
+  }
+  if (isMediumPriority(request, ageHours)) {
+    return PRIORITY.MEDIUM;
+  }
+  return PRIORITY.LOW;
+}
+
+function toReportRow(request, nowText) {
+  const ageHours = hoursSince(request.createdAt, nowText);
+  if (Number.isNaN(ageHours)) {
+    throw new Error(`Invalid date in request ${request.id}`);
   }
 
-  const x = priorityFor(item, age);
+  const priority = priorityFor(request, ageHours);
   return {
-    id: item.id,
-    priority: x,
-    priorityRank: PRIORITY_RANK[x],
-    age,
-    status: item.status,
-    title: item.title,
+    id: request.id,
+    priority,
+    priorityRank: PRIORITY_RANK[priority],
+    ageHours,
+    status: request.status,
+    title: request.title,
   };
 }
 
@@ -67,8 +69,8 @@ function compareRows(left, right) {
   if (left.priorityRank !== right.priorityRank) {
     return right.priorityRank - left.priorityRank;
   }
-  if (left.age !== right.age) {
-    return right.age - left.age;
+  if (left.ageHours !== right.ageHours) {
+    return right.ageHours - left.ageHours;
   }
   return STATUS_RANK[left.status] - STATUS_RANK[right.status];
 }
@@ -82,14 +84,14 @@ function formatRow(row) {
     row.id,
     row.priority,
     statusLabel(row.status),
-    formatAge(row.age),
+    formatAge(row.ageHours),
     row.title,
   ].join(" | ");
 }
 
 function formatReport(counts, rows) {
   const statusLines = Object.entries(STATUS_LABELS).map(
-    ([st, label]) => `${label}: ${counts.byStatus[st]}`,
+    ([status, label]) => `${label}: ${counts.byStatus[status]}`,
   );
   const lines = [
     "MAINTENANCE REPORT",
@@ -107,7 +109,7 @@ export function buildMaintenanceReport(requests, nowText) {
     throw new TypeError("requests must be an array");
   }
 
-  const d = requests.map((item) => toReportRow(item, nowText));
+  const rows = requests.map((request) => toReportRow(request, nowText));
   const counts = countRequests(requests, nowText);
-  return formatReport(counts, sortRows(d));
+  return formatReport(counts, sortRows(rows));
 }
