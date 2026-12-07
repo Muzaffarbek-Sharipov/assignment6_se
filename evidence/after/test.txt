@@ -1,0 +1,20 @@
+
+> cs360-assignment6-starter@1.0.0 test
+> node --test
+
+✔ elapsedHours returns NaN for an invalid date (1.0386ms)
+✔ hoursSince rounds down and never goes negative (0.2952ms)
+✔ a request becomes overdue at exactly 24 hours unless it is done (0.2311ms)
+✔ age thresholds raise the priority at 24 and 72 hours (0.7753ms)
+✔ the sample report keeps its current text (1.6638ms)
+✔ a high-impact request is high priority even when it is new (0.5279ms)
+✔ done requests do not count as overdue (0.2889ms)
+✔ an invalid date identifies the request (0.7878ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 156.2623

@@ -1,0 +1,4 @@
+$ diff evidence/before/cli-output.txt evidence/after/cli-output.txt
+(no output, exit code 0)
+
+The npm start output after refactoring is byte-for-byte identical to the baseline.
