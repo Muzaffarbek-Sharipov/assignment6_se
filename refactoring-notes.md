@@ -1,6 +1,6 @@
 # Refactoring notes – Assignment 6
 
-Branch: `refactor` (PR into `main`). Starter commit: `d1872b9`.
+Branch: `refactor`, merged into `main` through PR #1. Starter commit: `d1872b9`.
 All line numbers in the "Smell" sections refer to the starter code.
 
 ## 1. Baseline
@@ -117,7 +117,7 @@ Final evidence in `evidence/after/`:
 | `test.txt` | 8 / 8 pass (4 starter + 4 new) |
 | `cli-output.txt` | identical to `evidence/before/cli-output.txt` |
 
-GitHub screenshots (repository, commit history, pull request) are in `evidence/screenshots/`.
+GitHub screenshots (repository, commit history, merged pull request, CI run, a refactor commit) are in `evidence/screenshots/`.
 
 ## 4. Commits
 
